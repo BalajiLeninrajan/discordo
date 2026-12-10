@@ -15,9 +15,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ayn2op/arikawa/v3/api"
 	"github.com/ayn2op/arikawa/v3/utils/httputil"
 	"github.com/ayn2op/discordo/internal/gateway"
 	"github.com/ayn2op/discordo/internal/http"
+	"github.com/ayn2op/discordo/internal/ui/login/captcha"
 	"github.com/ayn2op/tview"
 	"github.com/ayn2op/tview/cmd"
 	"github.com/gorilla/websocket"
@@ -286,23 +288,33 @@ func exchangeTicket(fingerprint string, privateKey *rsa.PrivateKey, ticket strin
 
 		client := http.NewClient("")
 		client.OnRequest = append(client.OnRequest, httputil.WithHeaders(headers))
-
-		encryptedToken, err := client.ExchangeRemoteAuthTicket(ticket)
-		if err != nil {
-			return err
-		}
-
-		decodedToken, err := base64.StdEncoding.DecodeString(encryptedToken)
-		if err != nil {
-			return err
-		}
-
-		decryptedToken, err := rsa.DecryptOAEP(sha256.New(), nil, privateKey, decodedToken, nil)
-		if err != nil {
-			return err
-		}
-		return TokenMsg(string(decryptedToken))
+		return exchange(client, privateKey, ticket)
 	})
+}
+
+// exchange trades the ticket for the token. If Discord wants a captcha first, it asks for one and retries with the same client, so the cookies carry over.
+func exchange(client *api.Client, privateKey *rsa.PrivateKey, ticket string) tview.Msg {
+	encryptedToken, err := client.ExchangeRemoteAuthTicket(ticket)
+	if challenge, ok := captcha.FromError(err); ok {
+		return captcha.Require(challenge, func(key string) tview.Msg {
+			client.OnRequest = append(client.OnRequest, httputil.WithHeaders(challenge.Headers(key)))
+			return exchange(client, privateKey, ticket)
+		})
+	}
+	if err != nil {
+		return err
+	}
+
+	decodedToken, err := base64.StdEncoding.DecodeString(encryptedToken)
+	if err != nil {
+		return err
+	}
+
+	decryptedToken, err := rsa.DecryptOAEP(sha256.New(), nil, privateKey, decodedToken, nil)
+	if err != nil {
+		return err
+	}
+	return TokenMsg(string(decryptedToken))
 }
 
 // startMsg starts connecting to the Remote Auth Gateway.
