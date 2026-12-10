@@ -6,12 +6,14 @@ import (
 
 	"github.com/ayn2op/discordo/internal/config"
 	"github.com/ayn2op/discordo/internal/ui"
+	"github.com/ayn2op/discordo/internal/ui/login/captcha"
 	"github.com/ayn2op/discordo/internal/ui/login/password"
 	"github.com/ayn2op/discordo/internal/ui/login/qr"
 	"github.com/ayn2op/discordo/internal/ui/login/token"
 	"github.com/ayn2op/tview"
 	"github.com/ayn2op/tview/cmd"
 	"github.com/ayn2op/tview/column"
+	"github.com/ayn2op/tview/text"
 )
 
 // tab is a login method shown as a tab.
@@ -31,6 +33,8 @@ type Model struct {
 	qr       qr.Model
 	token    token.Model
 	active   tab
+	// captchaURL is the page that shows the captcha Discord wants solved, or empty if it wants none.
+	captchaURL string
 }
 
 func NewModel(cfg *config.Config) Model {
@@ -71,7 +75,12 @@ func (m Model) Update(msg tview.Msg) (Model, tview.Cmd) {
 	case selectTabMsg:
 		m.active = tab(msg)
 		return m, m.Init()
+	case captcha.RequiredMsg:
+		// Handled here, not in a tab, so switching tabs does not drop it.
+		m.captchaURL = msg.URL
+		return m, msg.Wait()
 	case error:
+		m.captchaURL = ""
 		// The active tab still gets the error, so the QR tab can close its connection.
 		errCmd = showErrorDialog(msg)
 	}
@@ -103,5 +112,9 @@ func (m Model) View() tview.Widget {
 		Active(int(m.active)).
 		Keybind(tabsKeybind).
 		OnSelect(func(i int) tview.Msg { return selectTabMsg(i) })
+	if m.captchaURL != "" {
+		notice := text.New("Discord wants a captcha before logging you in. Solve it in your browser at " + m.captchaURL)
+		content = column.New(content, notice).Spacing(1)
+	}
 	return ui.Box(column.New(t, content), m.cfg, false)
 }
