@@ -9,6 +9,7 @@ import (
 	"errors"
 	"html/template"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"slices"
@@ -97,7 +98,9 @@ func Serve(c *Challenge) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		page.Execute(w, c)
+		if err := page.Execute(w, c); err != nil {
+			slog.Error("failed to write the captcha page", "err", err)
+		}
 	})
 	mux.HandleFunc("POST "+path, func(w http.ResponseWriter, r *http.Request) {
 		key, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
@@ -112,7 +115,11 @@ func Serve(c *Challenge) (*Server, error) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	s.server = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	go s.server.Serve(listener)
+	go func() {
+		if err := s.server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("failed to serve the captcha page", "err", err)
+		}
+	}()
 	return s, nil
 }
 
@@ -160,7 +167,7 @@ func (m RequiredMsg) Wait() tview.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		key, err := m.server.Wait(ctx)
-		m.server.Close()
+		_ = m.server.Close()
 		if errors.Is(err, context.DeadlineExceeded) {
 			return errors.New("the captcha was not solved in time")
 		}
