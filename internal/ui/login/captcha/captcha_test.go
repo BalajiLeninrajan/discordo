@@ -53,14 +53,14 @@ func TestServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer s.Close() //nolint:errcheck
 
 	resp, err := http.Get(s.URL())
 	if err != nil {
 		t.Fatal(err)
 	}
 	page, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if !strings.Contains(string(page), `"site"`) {
 		t.Error("page does not hold the site key")
 	}
@@ -71,14 +71,14 @@ func TestServer(t *testing.T) {
 	// A wrong path must not reach the key.
 	wrong := s.URL()[:strings.LastIndex(s.URL(), "/")] + "/nope"
 	if resp, err := http.Post(wrong, "text/plain", strings.NewReader("bad")); err == nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 
 	resp, err = http.Post(s.URL(), "text/plain", strings.NewReader("key"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
