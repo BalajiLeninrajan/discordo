@@ -104,6 +104,10 @@ func TestUsableEmojis(t *testing.T) {
 			for _, emoji := range usableEmojis(s, test.gID, test.links) {
 				got = append(got, emoji.ID)
 			}
+			// Outside of a guild, no guild comes first, and the store yields them in any order.
+			if !test.gID.IsValid() {
+				slices.Sort(got)
+			}
 
 			if !slices.Equal(got, test.want) {
 				t.Errorf("got %v, want %v", got, test.want)
