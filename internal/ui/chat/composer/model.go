@@ -358,6 +358,10 @@ func (m *Model) toggleReplyMention() {
 }
 
 func (m Model) processText(channel *discord.Channel, source []byte) string {
+	if m.cfg.FakeNitro.Emojis {
+		source = m.linkEmojis(channel, source)
+	}
+
 	// Fast path: no mentions to expand.
 	if bytes.IndexByte(source, '@') == -1 {
 		return string(source)

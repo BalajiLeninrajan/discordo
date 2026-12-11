@@ -82,6 +82,14 @@ type (
 		Enabled bool `toml:"enabled"`
 	}
 
+	// FakeNitro is Vencord's FakeNitro plugin: custom emojis the user cannot send are sent as links to their images, which clients with the plugin draw as the emojis.
+	FakeNitro struct {
+		// Whether to suggest the custom emojis of every server, animated ones included, and send those the user cannot send as links to their images.
+		Emojis bool `toml:"emojis"`
+		// Whether to draw links to custom emoji images as the emojis, without their embeds.
+		TransformEmojis bool `toml:"transform_emojis"`
+	}
+
 	TypingIndicator struct {
 		// Whether to send typing status.
 		Send bool `toml:"send"`
@@ -207,6 +215,7 @@ type (
 		Notifications   Notifications   `toml:"notifications"`
 		TypingIndicator TypingIndicator `toml:"typing_indicator"`
 		MessageLogger   MessageLogger   `toml:"message_logger"`
+		FakeNitro       FakeNitro       `toml:"fake_nitro"`
 		// The guilds tree pane.
 		Sidebar SidebarConfig `toml:"sidebar"`
 		// The members tree pane, sized from the width right of the guilds tree.
@@ -249,6 +258,7 @@ func Default() Config {
 		Notifications:   Notifications{Enabled: true, WhenUnfocused: true},
 		TypingIndicator: TypingIndicator{Send: true, Receive: true},
 		MessageLogger:   MessageLogger{Enabled: true},
+		FakeNitro:       FakeNitro{TransformEmojis: true},
 		Sidebar: SidebarConfig{
 			PaneConfig: pane,
 			Markers:    SidebarMarkersConfig{Expanded: "▾ ", Collapsed: "▸ "},

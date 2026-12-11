@@ -55,7 +55,7 @@ func (m Model) Update(msg tview.Msg) (Model, tview.Cmd) {
 	switch msg := msg.(type) {
 	case ShowMsg:
 		m.channelID, m.messageID, m.reactions = msg.ChannelID, msg.MessageID, nil
-		for name, emoji := range emojis.All(m.state, msg.GuildID) {
+		for name, emoji := range emojis.All(m.state, msg.GuildID, false) {
 			// An emoji's names come together.
 			if last := len(m.reactions) - 1; last >= 0 && m.reactions[last].emoji.APIString() == emoji.APIString() {
 				m.reactions[last].names = append(m.reactions[last].names, name)

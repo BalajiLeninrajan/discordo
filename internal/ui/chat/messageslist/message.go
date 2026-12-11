@@ -375,7 +375,12 @@ func drawPinnedMessage(builder *markdown.Builder, message discord.Message, baseS
 	builder.Write(message.Author.DisplayOrUsername()+" pinned a message.", baseStyle)
 }
 
-// parse returns the parsed markdown of the content of message, with its mentions resolved from the state.
+// parse returns the parsed markdown of the content of message, with its mentions resolved from the state and, if set, links to custom emoji images as the emojis.
 func (m Model) parse(message discord.Message) ast.Node {
-	return md.ParseWithMessage([]byte(message.Content), *m.state.Cabinet, &message)
+	source := []byte(message.Content)
+	root := md.ParseWithMessage(source, *m.state.Cabinet, &message)
+	if m.cfg.FakeNitro.TransformEmojis {
+		linkedEmojisToEmojis(root, source)
+	}
+	return root
 }

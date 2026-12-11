@@ -28,7 +28,8 @@ const (
 func (m Model) embedViews(message discord.Message, root ast.Node) []tview.Widget {
 	forward := message.Reference != nil && message.Reference.Type == discord.MessageReferenceTypeForward
 	ownContent := message.Type == discord.DefaultMessage && !forward || message.Type == discord.InlinedReplyMessage
-	if !m.cfg.UI.MessagesList.Embeds.Enabled || len(message.Embeds) == 0 || m.blocked(message.Author) || !ownContent {
+	embeds := m.embeds(message)
+	if len(embeds) == 0 || m.blocked(message.Author) || !ownContent {
 		return nil
 	}
 
@@ -42,7 +43,7 @@ func (m Model) embedViews(message discord.Message, root ast.Node) []tview.Widget
 	baseStyle := m.cfg.Theme.MessagesList.MessageStyle.Style
 	lineStyles := embedLineStyles(baseStyle, m.cfg.Theme.MessagesList.Embeds)
 	var views []tview.Widget
-	for _, embed := range message.Embeds {
+	for _, embed := range embeds {
 		lines := embedLines(embed, seenURLs)
 		if len(lines) == 0 {
 			continue

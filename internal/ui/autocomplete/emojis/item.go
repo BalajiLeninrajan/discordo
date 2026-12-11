@@ -39,7 +39,7 @@ func (i item) Line(images map[discord.URL]tviewimage.Widget) []text.Span {
 func Items(cfg *config.Config, s *ningen.State, gID discord.GuildID, query string, limit int) ([]autocomplete.Item, tview.Cmd) {
 	var names []string
 	var emojis []discord.Emoji
-	for name, emoji := range uiemojis.All(s, gID) {
+	for name, emoji := range uiemojis.All(s, gID, cfg.FakeNitro.Emojis) {
 		names, emojis = append(names, name), append(emojis, emoji)
 	}
 

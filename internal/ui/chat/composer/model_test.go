@@ -471,3 +471,47 @@ func TestModelPost(t *testing.T) {
 		}
 	})
 }
+
+func TestModelLinkEmojis(t *testing.T) {
+	cfg, err := config.Load(filepath.Join(t.TempDir(), "config.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.FakeNitro.Emojis = true
+
+	// Without Nitro, emoji 10 of guild 1 is the only one that may be sent in channel 10 as itself.
+	state := ningen.FromState(state.NewWithStore("", defaultstore.New()))
+	channel := discord.Channel{ID: 10, GuildID: 1}
+	for _, err := range []error{
+		state.MyselfSet(discord.User{ID: 3}, false),
+		state.GuildSet(&discord.Guild{ID: 1}, false),
+		state.GuildSet(&discord.Guild{ID: 2}, false),
+		state.MemberSet(1, &discord.Member{User: discord.User{ID: 3}}, false),
+		state.EmojiSet(1, []discord.Emoji{{ID: 10, Name: "still"}, {ID: 11, Name: "moving", Animated: true}}, false),
+		state.EmojiSet(2, []discord.Emoji{{ID: 20, Name: "elsewhere"}}, false),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	c := NewModel(cfg, state)
+	for _, tt := range []struct{ name, in, want string }{
+		{"usable", "<:still:10>", "<:still:10>"},
+		{"animated", "hi <a:moving:11>", "hi [moving](https://cdn.discordapp.com/emojis/11.gif?name=moving&size=48)"},
+		{"other guild", "<:elsewhere:20><:still:10>", "[elsewhere](https://cdn.discordapp.com/emojis/20.webp?name=elsewhere&size=48)<:still:10>"},
+		{"in code", "`<:elsewhere:20>` <:elsewhere:20>", "`<:elsewhere:20>` [elsewhere](https://cdn.discordapp.com/emojis/20.webp?name=elsewhere&size=48)"},
+		{"in code block", "```\n<:elsewhere:20>\n```", "```\n<:elsewhere:20>\n```"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := c.processText(&channel, []byte(tt.in)); got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+
+	cfg.FakeNitro.Emojis = false
+	if got := c.processText(&channel, []byte("<:elsewhere:20>")); got != "<:elsewhere:20>" {
+		t.Errorf("got %q with fake nitro off, want the emoji as typed", got)
+	}
+}

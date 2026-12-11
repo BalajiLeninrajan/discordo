@@ -161,6 +161,20 @@ They are kept in memory only, until discordo exits.
 
 Default: `true`
 
+# fake_nitro
+
+## fake_nitro.emojis
+
+Whether to suggest the custom emojis of every server, animated ones included, and send those the user cannot send as links to their images.
+
+Default: `false`
+
+## fake_nitro.transform_emojis
+
+Whether to draw links to custom emoji images as the emojis, without their embeds.
+
+Default: `true`
+
 # sidebar
 
 The guilds tree pane.
