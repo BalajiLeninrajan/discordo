@@ -538,11 +538,11 @@ func (m *Model) runNormal(keys []string) parse {
 		if len(rest) == 0 {
 			return incomplete
 		}
-		switch {
-		case rest[0] == key:
+		switch rest[0] {
+		case key:
 			last := b.lineAt(min(b.line(cur)+n-1, b.lines()-1))
 			m.operate(b, key, cur, motion{to: last, kind: linewise})
-		case rest[0] == "i" || rest[0] == "a":
+		case "i", "a":
 			start, end, p := b.textObject(cur, rest)
 			if p != parsed {
 				return p
