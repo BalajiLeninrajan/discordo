@@ -22,9 +22,10 @@ func URLFromID(id discord.EmojiID) discord.URL {
 }
 
 // All yields the emojis the user may send in the guild under each of their names: the custom ones first, then the Unicode ones, each emoji's names together.
-func All(s *ningen.State, gID discord.GuildID) iter.Seq2[string, discord.Emoji] {
+// With links, it also yields the custom emojis of every guild the user cannot send as themselves, which are sent as links to their images.
+func All(s *ningen.State, gID discord.GuildID, links bool) iter.Seq2[string, discord.Emoji] {
 	return func(yield func(string, discord.Emoji) bool) {
-		for _, emoji := range usableEmojis(s, gID) {
+		for _, emoji := range usableEmojis(s, gID, links) {
 			if !yield(emoji.Name, emoji) {
 				return
 			}
@@ -54,8 +55,17 @@ func Line(emoji discord.Emoji, name string, style tview.Style, images map[discor
 	return line
 }
 
-// usableEmojis returns the custom emojis the user may send in the guild, its own first.
-func usableEmojis(s *ningen.State, gID discord.GuildID) []discord.Emoji {
+// Native returns the IDs of the custom emojis the user may send in the guild as themselves.
+func Native(s *ningen.State, gID discord.GuildID) map[discord.EmojiID]bool {
+	native := make(map[discord.EmojiID]bool)
+	for _, emoji := range usableEmojis(s, gID, false) {
+		native[emoji.ID] = true
+	}
+	return native
+}
+
+// usableEmojis returns the custom emojis the user may send in the guild, its own first. With links, those are every custom emoji of every guild.
+func usableEmojis(s *ningen.State, gID discord.GuildID, links bool) []discord.Emoji {
 	me, err := s.Cabinet.Me()
 	if err != nil {
 		return nil
@@ -63,7 +73,7 @@ func usableEmojis(s *ningen.State, gID discord.GuildID) []discord.Emoji {
 
 	nitro := me.Nitro != discord.NoUserNitro
 	gIDs := []discord.GuildID{gID}
-	if guilds, err := s.Cabinet.Guilds(); nitro && err == nil {
+	if guilds, err := s.Cabinet.Guilds(); (nitro || links) && err == nil {
 		for _, guild := range guilds {
 			if guild.ID != gID {
 				gIDs = append(gIDs, guild.ID)
@@ -84,7 +94,7 @@ func usableEmojis(s *ningen.State, gID discord.GuildID) []discord.Emoji {
 		}
 
 		for _, emoji := range emojis {
-			if (nitro || !emoji.Animated) && isAllowed(emoji, roles) {
+			if links || (nitro || !emoji.Animated) && isAllowed(emoji, roles) {
 				usable = append(usable, emoji)
 			}
 		}

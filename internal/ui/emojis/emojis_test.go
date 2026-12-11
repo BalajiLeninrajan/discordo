@@ -15,7 +15,7 @@ import (
 
 func TestAll(t *testing.T) {
 	var names []string
-	for name, emoji := range All(ningen.FromState(state.New("")), discord.NullGuildID) {
+	for name, emoji := range All(ningen.FromState(state.New("")), discord.NullGuildID, false) {
 		if emoji.Name == "👍" {
 			names = append(names, name)
 		}
@@ -70,11 +70,14 @@ func TestUsableEmojis(t *testing.T) {
 		name  string
 		nitro discord.UserNitro
 		gID   discord.GuildID
+		links bool
 		want  []discord.EmojiID
 	}{
-		{"without nitro", discord.NoUserNitro, guild, []discord.EmojiID{10, 12}},
-		{"with nitro", discord.NitroFull, guild, []discord.EmojiID{10, 11, 12, 20}},
-		{"without nitro in dms", discord.NoUserNitro, discord.NullGuildID, nil},
+		{"without nitro", discord.NoUserNitro, guild, false, []discord.EmojiID{10, 12}},
+		{"with nitro", discord.NitroFull, guild, false, []discord.EmojiID{10, 11, 12, 20}},
+		{"without nitro in dms", discord.NoUserNitro, discord.NullGuildID, false, nil},
+		{"with links", discord.NoUserNitro, guild, true, []discord.EmojiID{10, 11, 12, 13, 20}},
+		{"with links in dms", discord.NoUserNitro, discord.NullGuildID, true, []discord.EmojiID{10, 11, 12, 13, 20}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			s := ningen.FromState(state.NewWithStore("", defaultstore.New()))
@@ -98,7 +101,7 @@ func TestUsableEmojis(t *testing.T) {
 			}
 
 			var got []discord.EmojiID
-			for _, emoji := range usableEmojis(s, test.gID) {
+			for _, emoji := range usableEmojis(s, test.gID, test.links) {
 				got = append(got, emoji.ID)
 			}
 

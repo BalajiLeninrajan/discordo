@@ -25,11 +25,7 @@ func (m Model) previewSources(message discord.Message) []previewSource {
 		sources = append(sources, previewSource{attachment.Proxy, attachment.Width, attachment.Height})
 	}
 
-	embeds := message.Embeds
-	if !m.cfg.UI.MessagesList.Embeds.Enabled {
-		embeds = nil
-	}
-	for _, embed := range embeds {
+	for _, embed := range m.embeds(message) {
 		switch {
 		case embed.Image != nil:
 			sources = append(sources, previewSource{embed.Image.Proxy, embed.Image.Width, embed.Image.Height})

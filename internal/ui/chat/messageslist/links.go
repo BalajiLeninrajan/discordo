@@ -65,11 +65,7 @@ const (
 
 // messageURLs returns the web links of message. root is its parsed content, or nil to parse it here.
 func (m Model) messageURLs(message discord.Message, root ast.Node) []string {
-	embeds := message.Embeds
-	if !m.cfg.UI.MessagesList.Embeds.Enabled {
-		embeds = nil
-	}
-	combined := slices.Concat(contentURLs(message.Content, root), extractEmbedURLs(embeds))
+	combined := slices.Concat(contentURLs(message.Content, root), extractEmbedURLs(m.embeds(message)))
 
 	urls := make([]string, 0, len(combined))
 	seen := make(map[string]struct{}, len(combined))
