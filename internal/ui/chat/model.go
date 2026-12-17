@@ -269,7 +269,7 @@ func (m Model) update(msg tview.Msg) (Model, tview.Cmd) {
 		// Opening another channel before the one of a search result loaded drops the result.
 		jump := m.pendingJump
 		m.pendingJump = messagesearch.SelectedMsg{}
-		if jump.ChannelID == msg.Channel.ID {
+		if jump.ChannelID == msg.Channel.ID && jump.MessageID.IsValid() {
 			m.setFocus(paneMessagesList)
 			commands = append(commands, m.messagesList.JumpTo(jump.ChannelID, jump.MessageID))
 		}
@@ -340,6 +340,8 @@ func (m Model) update(msg tview.Msg) (Model, tview.Cmd) {
 		return m, nil
 	case messageslist.OpenThreadMsg:
 		return m, m.openThread(msg.Thread)
+	case messageslist.OpenLinkMsg:
+		return m, m.openLink(msg)
 	case messageslist.SearchMsg:
 		m.messageSearch.Open(msg.Channel)
 		m.overlay = overlayMessageSearch

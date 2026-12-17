@@ -89,3 +89,51 @@ func (m Model) messageURLs(message discord.Message, root ast.Node) []string {
 	}
 	return urls
 }
+
+// OpenLinkMsg asks to show the channel with ChannelID, and to select the message with MessageID if it is valid.
+type OpenLinkMsg struct {
+	ChannelID discord.ChannelID
+	MessageID discord.MessageID
+}
+
+// discordHosts are the hosts of Discord's web client.
+var discordHosts = []string{
+	"discord.com", "www.discord.com", "ptb.discord.com", "canary.discord.com",
+	"discordapp.com", "www.discordapp.com", "ptb.discordapp.com", "canary.discordapp.com",
+}
+
+// parseDiscordLink returns what link points to if it is a link to a channel or message in Discord's web client,
+// such as https://discord.com/channels/GUILD/CHANNEL/MESSAGE, where GUILD is @me for a private channel.
+func parseDiscordLink(link string) (OpenLinkMsg, bool) {
+	parsed, err := url.Parse(link)
+	if err != nil || parsed.Scheme != schemeHTTP && parsed.Scheme != schemeHTTPS || !slices.Contains(discordHosts, strings.ToLower(parsed.Hostname())) {
+		return OpenLinkMsg{}, false
+	}
+
+	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	if len(segments) < 3 || len(segments) > 4 || segments[0] != "channels" {
+		return OpenLinkMsg{}, false
+	}
+	if segments[1] != "@me" && !validSnowflake(segments[1]) {
+		return OpenLinkMsg{}, false
+	}
+	if !validSnowflake(segments[2]) {
+		return OpenLinkMsg{}, false
+	}
+
+	channelID, _ := discord.ParseSnowflake(segments[2])
+	msg := OpenLinkMsg{ChannelID: discord.ChannelID(channelID)}
+	if len(segments) == 4 {
+		if !validSnowflake(segments[3]) {
+			return OpenLinkMsg{}, false
+		}
+		messageID, _ := discord.ParseSnowflake(segments[3])
+		msg.MessageID = discord.MessageID(messageID)
+	}
+	return msg, true
+}
+
+func validSnowflake(s string) bool {
+	snowflake, err := discord.ParseSnowflake(s)
+	return err == nil && snowflake.IsValid()
+}

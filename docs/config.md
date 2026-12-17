@@ -1012,7 +1012,8 @@ Default: `"d"`
 ### keybinds.messages_list.open
 
 Open attachments with their associated application. MIME types outside the
-allowlist require confirmation. Hyperlinks still use the browser.
+allowlist require confirmation. Links to Discord channels and messages open
+in discordo, and other hyperlinks in the browser.
 
 Default: `"o"`
 

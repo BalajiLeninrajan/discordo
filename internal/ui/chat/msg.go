@@ -9,8 +9,10 @@ import (
 	"github.com/ayn2op/arikawa/v3/discord"
 	"github.com/ayn2op/arikawa/v3/gateway"
 	"github.com/ayn2op/arikawa/v3/utils/ws"
+	"github.com/ayn2op/discordo/internal/ui"
 	"github.com/ayn2op/discordo/internal/ui/chat/composer"
 	"github.com/ayn2op/discordo/internal/ui/chat/guildstree"
+	"github.com/ayn2op/discordo/internal/ui/chat/messageslist"
 	"github.com/ayn2op/discordo/internal/ui/chat/messagesearch"
 	"github.com/ayn2op/discordo/internal/ui/chat/reactionspicker"
 	"github.com/ayn2op/ningen/v3"
@@ -98,8 +100,12 @@ func (m *Model) openThread(thread discord.Channel) tview.Cmd {
 }
 
 // showSearchResult selects the message of a search result, opening its channel first if it is another.
+// Without a valid message, it only opens the channel.
 func (m *Model) showSearchResult(msg messagesearch.SelectedMsg) tview.Cmd {
 	if m.selectedChannel != nil && m.selectedChannel.ID == msg.ChannelID {
+		if !msg.MessageID.IsValid() {
+			return nil
+		}
 		return m.messagesList.JumpTo(msg.ChannelID, msg.MessageID)
 	}
 	m.pendingJump = msg
@@ -107,6 +113,22 @@ func (m *Model) showSearchResult(msg messagesearch.SelectedMsg) tview.Cmd {
 		return m.openThread(*msg.Thread)
 	}
 	return m.navigateToChannel(msg.ChannelID)
+}
+
+// openLink shows the channel or message a Discord link points to, as a search result.
+// It fetches the channel if the state lacks it, as it can for a thread.
+func (m Model) openLink(link messageslist.OpenLinkMsg) tview.Cmd {
+	return cmd.Task(func() tview.Msg {
+		channel, err := m.state.Channel(link.ChannelID)
+		if err != nil {
+			return ui.ErrorDialog("open the Discord link", err)
+		}
+		selected := messagesearch.SelectedMsg{ChannelID: channel.ID, MessageID: link.MessageID}
+		if channel.Type.IsThread() {
+			selected.Thread = channel
+		}
+		return selected
+	})
 }
 
 // paneMsg is what a pane's widget made of a mouse message within it. A left mouse button press also focuses the pane.
