@@ -168,7 +168,8 @@ type MessagesListKeybinds struct {
 	DeleteConfirm Keybind `toml:"delete_confirm"`
 
 	// Open attachments with their associated application. MIME types outside the
-	// allowlist require confirmation. Hyperlinks still use the browser.
+	// allowlist require confirmation. Links to Discord channels and messages open
+	// in discordo, and other hyperlinks in the browser.
 	Open Keybind `toml:"open"`
 	// Open attachments or hyperlinks in the browser.
 	OpenInBrowser Keybind `toml:"open_in_browser"`

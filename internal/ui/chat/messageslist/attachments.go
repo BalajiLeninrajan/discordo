@@ -26,14 +26,14 @@ import (
 type ShowAttachmentsMsg picker.Items
 
 func (m Model) open() tview.Cmd {
-	return m.openWith(m.openAttachment)
+	return m.openWith(m.openAttachment, openLink)
 }
 
 func (m Model) openInBrowser() tview.Cmd {
-	return m.openWith(func(attachment discord.Attachment) tview.Cmd { return openURL(attachment.URL) })
+	return m.openWith(func(attachment discord.Attachment) tview.Cmd { return openURL(attachment.URL) }, openURL)
 }
 
-func (m Model) openWith(openAttachment func(discord.Attachment) tview.Cmd) tview.Cmd {
+func (m Model) openWith(openAttachment func(discord.Attachment) tview.Cmd, openLink func(string) tview.Cmd) tview.Cmd {
 	selectedMessage, ok := m.selectedMessage()
 	if !ok {
 		return nil
@@ -44,9 +44,9 @@ func (m Model) openWith(openAttachment func(discord.Attachment) tview.Cmd) tview
 	case total == 0:
 		return nil
 	case total > 1:
-		return m.showAttachmentsList(urls, selectedMessage.Attachments, openAttachment)
+		return m.showAttachmentsList(urls, selectedMessage.Attachments, openAttachment, openLink)
 	case len(urls) == 1:
-		return openURL(urls[0])
+		return openLink(urls[0])
 	}
 
 	return openAttachment(selectedMessage.Attachments[0])
@@ -69,13 +69,13 @@ func (m Model) download() tview.Cmd {
 	return showAttachmentsPicker(items)
 }
 
-func (m Model) showAttachmentsList(urls []string, attachments []discord.Attachment, openAttachment func(discord.Attachment) tview.Cmd) tview.Cmd {
+func (m Model) showAttachmentsList(urls []string, attachments []discord.Attachment, openAttachment func(discord.Attachment) tview.Cmd, openLink func(string) tview.Cmd) tview.Cmd {
 	var items picker.Items
 	for _, attachment := range attachments {
 		items = append(items, picker.Item{Content: text.New(attachment.Filename), FilterText: attachment.Filename, Reference: openAttachment(attachment)})
 	}
 	for _, url := range urls {
-		items = append(items, picker.Item{Content: text.New(url), FilterText: url, Reference: openURL(url)})
+		items = append(items, picker.Item{Content: text.New(url), FilterText: url, Reference: openLink(url)})
 	}
 	return showAttachmentsPicker(items)
 }
@@ -156,6 +156,14 @@ func (m Model) saveAttachment(attachment discord.Attachment) tview.Cmd {
 		}
 		return nil
 	})
+}
+
+// openLink shows the channel or message a Discord link points to, or else opens url in the browser.
+func openLink(url string) tview.Cmd {
+	if msg, ok := parseDiscordLink(url); ok {
+		return cmd.Task(func() tview.Msg { return msg })
+	}
+	return openURL(url)
 }
 
 func openURL(url string) tview.Cmd {
